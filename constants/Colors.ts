@@ -10,6 +10,10 @@ export const Colors = {
   light: {
     text: '#11181C',
     background: '#fff',
+    buttonBackground: '#38bdffff',
+    buttonBackgroundPressed: '#2177a1ff',
+    buttonSwipedRightBackground: '#ff0000ff',
+    buttonSwipedRightBackgroundPressed: '#b80000ff',
     tint: tintColorLight,
     icon: '#687076',
     tabIconDefault: '#687076',
@@ -18,6 +22,10 @@ export const Colors = {
   dark: {
     text: '#ECEDEE',
     background: '#151718',
+    buttonBackground: '#003a57ff',
+    buttonBackgroundPressed: 'rgba(48, 175, 238, 1)',
+    buttonSwipedRightBackground: '#b80000ff',
+    buttonSwipedRightBackgroundPressed: '#ff0000ff',
     tint: tintColorDark,
     icon: '#9BA1A6',
     tabIconDefault: '#9BA1A6',

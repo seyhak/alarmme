@@ -1,32 +1,32 @@
-import { Tabs } from 'expo-router';
+import { Slot } from 'expo-router';
 import React from 'react';
-import { Platform } from 'react-native';
 
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { ThemedText } from '@/components/ThemedText';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-        tabBarBackground: TabBarBackground,
-        tabBarStyle: Platform.select({
-          ios: {
-            // Use a transparent background on iOS to show the blur effect
-            position: 'absolute',
-          },
-          default: {},
-        }),
-      }}>
-      <Tabs.Screen
+    <SafeAreaView style={styles.container}>
+      <ThemedText style={styles.titleContainer} type="title">Alarme</ThemedText>
+      <Slot/>
+    </SafeAreaView>
+    // <Tabs
+    //   screenOptions={{
+    //     tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+    //     headerShown: false,
+    //     tabBarButton: HapticTab,
+    //     tabBarBackground: TabBarBackground,
+    //     tabBarStyle: Platform.select({
+    //       ios: {
+    //         // Use a transparent background on iOS to show the blur effect
+    //         position: 'absolute',
+    //       },
+    //       default: {},
+    //     }),
+    //   }}>
+      /* <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
@@ -39,7 +39,17 @@ export default function TabLayout() {
           title: 'Explore',
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
         }}
-      />
-    </Tabs>
+      /> */
+    // </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  titleContainer: {
+    paddingTop: 16,
+    paddingLeft: 32
+  },
+  container: {
+    flex: 1,
+  }
+});

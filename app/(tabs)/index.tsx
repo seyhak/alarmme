@@ -1,75 +1,131 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from "react-native";
 
-import { HelloWave } from '@/components/HelloWave';
-import ParallaxScrollView from '@/components/ParallaxScrollView';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { HelloWave } from "@/components/HelloWave";
+import ParallaxScrollView from "@/components/ParallaxScrollView";
+import { ThemedDateTimePickerButton } from "@/components/ThemedDateInputButton";
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import { AlarmDB } from "@/utils/db";
+import { getFormattedTime } from "@/utils/utils";
+import { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { useSQLiteContext } from "expo-sqlite";
+import { useCallback, useEffect, useState } from "react";
+
+type Alarm = AlarmDB;
+
+const MAX_ALARMS_COUNT = 8;
 
 export default function HomeScreen() {
+  const db = useSQLiteContext();
+  const [version, setVersion] = useState<string | null>(null);
+  const [alarms, setAlarms] = useState<AlarmDB[]>([]);
+
+  const reloadAlarms = useCallback(
+    async function setup() {
+      const resultVersion = await db.getFirstAsync<{
+        "sqlite_version()": string;
+      }>("SELECT sqlite_version()");
+      console.log({ resultVersion });
+      setVersion(resultVersion && resultVersion["sqlite_version()"]);
+      const resultAlarms = await db.getAllAsync<AlarmDB>(
+        "SELECT * FROM alarms"
+      );
+      console.log({ resultAlarms });
+      setAlarms(resultAlarms);
+    },
+    [setVersion, setAlarms, db]
+  );
+
+  useEffect(() => {
+    reloadAlarms();
+  }, [reloadAlarms]);
+
+  const onChange = async (
+    event: DateTimePickerEvent,
+    date: Date | undefined,
+    id: number
+  ) => {
+    console.log(date);
+    if (event.type !== "set") {
+      return
+    }
+    const parsedDate = getFormattedTime(date!)
+    await db.runAsync('UPDATE alarms SET time = ? WHERE id = ?', parsedDate, id);
+    await reloadAlarms();
+  };
+  const handleDelete = async (id: number) => {
+    console.log("handleDelete", id);
+    await db.runAsync('DELETE FROM alarms WHERE id = $id', { $id: id }); // Binding named parameters from object
+    await reloadAlarms()
+    const allRows = await db.getAllAsync('SELECT * FROM alarms');
+    console.log(allRows);
+    console.log("handleDelete done", id);
+  };
+  const onAddChange = async (event: DateTimePickerEvent, date: Date) => {
+    if (event.type !== "set") {
+      return
+    }
+    const parsedDate = getFormattedTime(date)
+    await db.runAsync(
+      "INSERT INTO alarms (name, time, repeats, type, is_active) VALUES (?, ?, ?, ?, ?)",
+      "hello",
+      parsedDate,
+      "[]",
+      "default",
+      1
+    );
+    await reloadAlarms();
+  };
+
   return (
     <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
+      headerBackgroundColor={{ light: "#A1CEDC", dark: "#1D3D47" }}
+    >
+      <ThemedView style={styles.container}>
+        <ThemedView style={styles.titleContainer}>
+          <ThemedText type="title">{version} s!</ThemedText>
+          <HelloWave />
+        </ThemedView>
+        <ThemedView style={styles.alarmContainer}>
+          {alarms.map((alarm) => (
+            <ThemedDateTimePickerButton
+              key={alarm.id}
+              defaultDate={alarm.time}
+              onRightActionPressed={() => handleDelete(alarm.id)}
+              onChange={(event, date) => onChange(event, date, alarm.id)}
+            />
+          ))}
+        </ThemedView>
+        <ThemedView style={styles.addContainer}>
+          {alarms.length < MAX_ALARMS_COUNT && (
+            <ThemedDateTimePickerButton
+              onChange={(event, date) => onAddChange(event, date!)}
+              isForAdding
+            />
+          )}
+        </ThemedView>
       </ThemedView>
     </ParallaxScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
   },
-  stepContainer: {
-    gap: 8,
+  alarmContainer: {
+    flex: 4,
+    gap: 16,
+    marginTop: 16,
     marginBottom: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  addContainer: {
+    flex: 1,
+    marginTop: 16,
   },
 });
